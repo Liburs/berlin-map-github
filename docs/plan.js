@@ -170,14 +170,20 @@ function schedule(){
 function timeline(){
  schedule().forEach(row=>{const t=$('eta'+row.i);if(t)t.textContent=row.time});
 }
+function stopLabel(n){
+ const digits='零一二三四五六七八九';
+ if(n<10)return '地点'+digits[n];
+ if(n<100)return '地点'+(n<20?'':digits[Math.floor(n/10)])+'十'+(n%10?digits[n%10]:'');
+ return '地点'+n;
+}
 function navigationCard(items,i){
  const {link,km,travel,p}=items[i],a=items[i-1].p;
- const from=i===1?'起点':i-1,to=i===items.length-1?'返回':i;
+ const from=i===1?'起点':stopLabel(i-1),to=i===items.length-1?'返回起点':stopLabel(i);
  const text=travel===null?'直线 '+km+' 公里':km+' 公里 · 约 '+travel+' 分钟';
  const description=a.name+' → '+p.name+' · '+modes[plan.mode]+' · '+text;
  return `<a class="leg" target="_blank" rel="noopener" href="${esc(link)}" title="${esc(description)}" aria-label="${esc(description)}，打开 Google 地图导航">
  <span class="leg-icon">${placeIcon('route')}</span>
- <span class="leg-info"><span>${modes[plan.mode]} · ${from} → ${to}</span><strong>${text}</strong></span>
+ <span class="leg-info"><strong>${from} → ${to}</strong><span>${modes[plan.mode]} · ${text}</span></span>
  <span class="leg-action">打开导航 <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 12 13 3M5 3h8v8"/></svg></span></a>`;
 }
 
