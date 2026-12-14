@@ -8,3 +8,18 @@
  .mapactions button{padding:6px 8px}
  .is3 .campus-bearing{z-index:665}
 }
+#map .poi,#map .school,.school3{cursor:crosshair}
+#map .poi:after{content:"";position:absolute;inset:-6px;border-radius:50%}
+#map .poi:is(:hover,:focus-visible){box-shadow:0 0 0 4px #fff,0 0 0 6px #174b43;z-index:2000!important}
+#map .marker-cluster{cursor:zoom-in}
+#map .marker-cluster:hover{outline:2px solid #174b43}
+.mapwrap{overflow:hidden}
+.selection-pin{position:absolute;z-index:590;pointer-events:none;transform:translate(calc(-50% + var(--shift,0px)),calc(-100% - 23px));max-width:min(240px,65%);padding:7px 13px;border-radius:16px;background:#a8311b;color:white;font-size:14px;font-weight:700;white-space:nowrap;box-shadow:0 2px 9px #37201644;outline:2px solid white;width:max-content;text-overflow:ellipsis}
+.selection-pin.below{transform:translate(calc(-50% + var(--shift,0px)),23px)}
+.selection-pin:after{content:"";position:absolute;left:calc(50% - var(--shift,0px));top:calc(100% + 23px);transform:translate(-50%,-50%);width:16px;height:16px;background:#c63e1e;border:3px solid white;border-radius:50%;box-shadow:0 0 0 3px #a8311b,0 0 0 9px #f65b2840}
+.selection-pin.below:after{top:-23px}
+.chosen{display:inline-block;background:#a8311b;color:white;font-weight:700;font-size:13px;padding:4px 10px;border-radius:14px}
+.place[aria-pressed=true]{background:#fff2e9;border-color:#ba4128;box-shadow:inset 4px 0 #ba4128}
+.place[aria-pressed=true]:after{content:"✓";color:#a8311b}
+@media(pointer:coarse){#map .poi:after{inset:-9px}}
+.selection-pin span{display:block;overflow:hidden;text-overflow:ellipsis}

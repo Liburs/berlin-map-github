@@ -14,7 +14,7 @@ function toggle3(on){
  if(!on){
   if(city&&!ready){city.remove();city=null}
   if(city&&ready){city.stop();const c=city.getCenter();map.setView([c.lat,c.lng],Math.round(city.getZoom()+1),{animate:false})}
-  map.invalidateSize();updateCampusBearing();return
+  map.invalidateSize();updateCampusBearing();positionPin();return
  }
  map.stop();const c=map.getCenter(),pos=[c.lng,c.lat],z=Math.max(16,map.getZoom()-1);
  map.closePopup();
@@ -27,7 +27,7 @@ function toggle3(on){
  watchdog=setTimeout(()=>{if(!ready&&active)fail3('三维底图超时，已返回 2D。请检查网络后重试。')},16000);
  const school=document.createElement('button');school.className='school3';school.textContent='柏林工大';school.onclick=()=>{if(places.length)detail(places[0]);move3([...center].reverse())};
  school3=new maplibregl.Marker({element:school,anchor:'bottom'}).setLngLat([...center].reverse()).addTo(city);
- city.on('move',()=>{if(active)updateCampusBearing()});
+ city.on('move',()=>{if(active){updateCampusBearing();positionPin()}});
  const instance=city;
  city.on('error',e=>{if(instance===city&&!ready&&!city.getStyle())fail3('三维地图加载失败，已返回 2D。')});
  city.on('load',()=>{
@@ -41,9 +41,33 @@ function toggle3(on){
  city.addSource('places',{type:'geojson',data:{type:'FeatureCollection',features:[]},cluster:true,clusterRadius:36,clusterMaxZoom:15});
  city.addLayer({id:'dots',type:'circle',source:'places',paint:{'circle-radius':['case',['has','point_count'],13,5],'circle-color':['coalesce',['get','c'],'#165c54'],'circle-stroke-width':1.6,'circle-stroke-color':'white'}});
  city.addLayer({id:'count',type:'symbol',source:'places',filter:['has','point_count'],layout:{'text-field':'{point_count_abbreviated}','text-font':['Noto Sans Regular'],'text-size':11,'text-allow-overlap':true},paint:{'text-color':'#ffffff'}});
- city.on('click','dots',e=>{const f=e.features[0];if(f.properties.cluster)move3(f.geometry.coordinates,Math.min(18,city.getZoom()+2));else if(f.properties.revision===revision&&filtered[f.properties.i])detail(filtered[f.properties.i])});
- city.on('mouseenter','dots',()=>city.getCanvas().style.cursor='pointer');city.on('mouseleave','dots',()=>city.getCanvas().style.cursor='');
- ready=true;sync3();note('');updateCampusBearing()
+ // Use the same target for hover and click, including the margin around small dots.
+ function pick(point,radius){
+   const {x,y}=point;
+   const hits=city.queryRenderedFeatures([[x-radius,y-radius],[x+radius,y+radius]],{layers:['dots']});
+   let nearest=null,best=Infinity;
+   for(const hit of hits){
+     const props=hit.properties;
+     if(!props.cluster&&props.revision!==revision)continue;
+     const pixel=city.project(hit.geometry.coordinates);
+     const distance=Math.hypot(pixel.x-x,pixel.y-y);
+     if(distance<best){best=distance;nearest=hit}
+   }
+   return nearest;
+ }
+ city.on('click',e=>{
+   const f=pick(e.point,matchMedia('(pointer: coarse)').matches?10:5);
+   if(!f)return;
+   if(f.properties.cluster)move3(f.geometry.coordinates,Math.min(18,city.getZoom()+2));
+   else if(filtered[f.properties.i])detail(filtered[f.properties.i]);
+ });
+ city.on('mousemove',e=>{
+   const f=pick(e.point,5);
+   city.getCanvas().style.cursor=!f?'':f.properties.cluster?'zoom-in':'crosshair';
+ });
+ city.on('dragstart',()=>city.getCanvas().style.cursor='grabbing');
+ city.on('dragend',()=>city.getCanvas().style.cursor='');
+ ready=true;sync3();note('');updateCampusBearing();positionPin()
  })
  }catch{fail3('无法开启 3D，请检查浏览器的 WebGL 或硬件加速。')}
 }
