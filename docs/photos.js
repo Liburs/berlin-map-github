@@ -24,7 +24,7 @@ function nearbyPhoto(p,cache){
 }
 async function loadPhoto(p,existing,near=null){
   const ticket=++photoRequest,host=existing||document.createElement('figure');
-  host.classList?.toggle('context-photo',!!near);host.style.margin='12px 0';host.textContent=near?'正在加载周边照片…':'正在加载地点照片…';if(!existing)document.getElementById('detail').append(host);
+  host.classList?.toggle('context-photo',!!near);host.hidden=false;host.style.margin='12px 0';host.textContent=near?'正在加载周边照片…':'正在加载地点照片…';if(!existing)document.getElementById('detail').append(host);
   const current=()=>ticket===photoRequest&&host.isConnected;
   const plain=s=>new DOMParser().parseFromString(s||'','text/html').body.textContent||'';
   const subject=near?.other||p;
@@ -55,7 +55,7 @@ async function loadPhoto(p,existing,near=null){
         const candidate=nearbyPhoto(p,cache);
         if(candidate)return loadPhoto(p,host,candidate)
       }
-      fallback('暂无关联照片，可打开地图照片或街景。',false)
+      fallback('暂无关联照片',false)
     }
     if(!info){
       if(!file&&p.wikidata){
