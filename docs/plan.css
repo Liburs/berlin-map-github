@@ -55,3 +55,13 @@ body[data-plan=record] .place[data-stop]:after{content:attr(data-stop);font:600 
 #printPlan .legend{font-size:12px;margin:6px 0}
 #printPlan small{color:#506862}
 @media print{#printPlan{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+#stopRows .leg{display:flex;align-items:center;gap:10px;margin:9px 0;padding:11px 10px;border-radius:13px;background:#e6f2ed;border:1px solid #bfd9cd;box-shadow:0 2px 4px #163f3510;text-decoration:none;cursor:pointer;transition:background .15s,border-color .15s}
+#stopRows .leg:hover,#stopRows .leg:focus-visible{background:#d4ede1;border-color:#34836c}
+.leg-icon{display:grid;place-items:center;width:29px;height:29px;border-radius:50%;background:#fff;color:#16664f}
+.leg-info{display:grid;gap:3px;flex:1;font-size:12px;color:#426a60}
+.leg-info strong{font-size:14px;color:#103e35;line-height:1.4}
+.leg-action{display:flex;align-items:center;gap:4px;border-radius:10px;background:#15594b;color:white;font-weight:600;white-space:nowrap;padding:11px 12px;box-shadow:0 2px 4px #1b534629}
+.leg:hover .leg-action{background:#083e34}
+.leg:active .leg-action{transform:translateY(1px)}
+#printPlan .navLink{display:inline-block;white-space:nowrap;background:#15594b;color:white;border-radius:5px;padding:4px 6px;text-decoration:none}
+@media(max-width:420px),(min-width:851px) and (max-width:1300px){.leg-icon{display:none}.leg-action{padding:10px}.leg-info strong{font-size:13px}}
