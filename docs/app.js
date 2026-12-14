@@ -59,7 +59,7 @@ function detail(p){
  if(innerWidth<=850)panel.scrollIntoView({block:'center'});
 }
 
-function show(p){detail(p);if(active){move3(geo(p));return}const m=markerById.get(p.id);if(m&&clusters.hasLayer(m))clusters.zoomToShowLayer(m,()=>{if(selected===p&&markerById.get(p.id)===m)positionPin()});else map.setView([p.lat,p.lon],16)}
+function show(p){detail(p);if(active){focusPlace(p);return}const m=markerById.get(p.id);if(m&&clusters.hasLayer(m))clusters.zoomToShowLayer(m,()=>{if(selected===p&&markerById.get(p.id)===m)positionPin()});else map.setView([p.lat,p.lon],16)}
 function list(){const frag=document.createDocumentFragment();filtered.slice(0,shown).forEach(p=>{const b=document.createElement('button');b.className='place';b.dataset.place=p.id;b.setAttribute('aria-pressed',String(selected===p));b.innerHTML=`<strong>${esc(p.name)}</strong><span><i class="swatch" style="background:${color[p.cat]}"></i>${esc(p.cat)} · ${Number(p.km).toFixed(1)} km${p.featured?' · 中文介绍':''}</span>`;b.onclick=()=>show(p);frag.append(b)});$('list').replaceChildren(frag);$('more').hidden=shown>=filtered.length;if(!filtered.length)$('list').textContent='没有匹配地点。试试扩大半径、切换全部地点或换个关键词。'}
 let listOffset=0;
 $('back').onclick=()=>{clearPlaceDetail();document.querySelector('aside').scrollTop=listOffset};
@@ -89,7 +89,8 @@ function updateCampusBearing(){
   if(bearing.hidden)return;
   const dx=p.x-w/2,dy=p.y-h/2;
   const factor=Math.min((w/2-48)/Math.abs(dx),(h/2-(dy<0?96:82))/Math.abs(dy));
-  bearing.style.left=(w/2+dx*factor)+'px';
+  const x=w/2+dx*factor,y=h/2+dy*factor;
+  bearing.style.left=(y>h-135&&x<125?Math.min(150,w/2):x)+'px';
   bearing.style.top=(h/2+dy*factor)+'px';
   bearing.firstElementChild.style.transform='rotate('+Math.atan2(dx,-dy)+'rad)';
 }

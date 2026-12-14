@@ -23,3 +23,60 @@
 .place[aria-pressed=true]:after{content:"✓";color:#a8311b}
 @media(pointer:coarse){#map .poi:after{inset:-9px}}
 .selection-pin span{display:block;overflow:hidden;text-overflow:ellipsis}
+.scene-opts{display:none}
+.is3 .scene-opts{display:flex;position:absolute;left:54px;top:64px;z-index:640;gap:3px;background:#fffffff2;padding:4px;border-radius:22px;box-shadow:0 3px 12px #1b302f26}
+.scene-opts button{border:0;border-radius:20px;font-size:13px;padding:6px 10px;background:transparent}
+.scene-opts button:hover{background:#e1ede9}
+.is3.night :is(.toggle,.tools3,.scene-opts,.mapactions button,.mapcaption){background:#152435ed;color:#fff1cf;border-color:#7a837a}
+.is3.night :is(.toggle,.tools3,.scene-opts) button{color:#fff1cf;background:transparent}
+.is3.night .toggle button[aria-pressed=true]{background:#ffd490;color:#192c3f}
+.is3.night .school3{background:#f4c072;color:#182d41;border-color:#ffebc4}
+@media(max-width:640px){.is3 .scene-opts{left:8px;top:auto;bottom:32px;gap:0}.is3 .scene-opts button,.is3 .tools3 button{padding:6px;min-height:34px;font-size:12px}.is3 .mapcaption{display:none}.is3 .tools3{right:8px}}
+
+#light3{display:flex;align-items:center;font-weight:600;font-size:13px;padding:0 10px;border-right:1px solid #85968d66;font-variant-numeric:tabular-nums;white-space:nowrap}@media(max-width:640px){#light3{font-size:11px;padding:0 5px}.is3 .scene-opts{left:4px}.is3 .tools3{right:4px}.is3 .tools3 button{min-width:32px}}
+header .clocks{display:flex;gap:18px;align-items:center;padding:3px 18px;border-inline:1px solid #ffffff35;color:#fff8ea}
+.clocks>div{position:relative;display:grid;gap:2px}
+.clocks>div>span:first-child{font-size:12px;letter-spacing:1px;color:#ecf3ec}
+.clocks small{font:11px system-ui;letter-spacing:0;color:#bcd5c9}
+.clocks time{font:600 21px/1.15 system-ui;font-variant-numeric:tabular-nums;letter-spacing:.5px}
+.clocks #light3{position:absolute;left:100%;bottom:0;border:none;padding:0 3px;color:#ffd899;font-size:17px}
+header .clocks{padding-right:34px}
+#rose{position:absolute;bottom:36px;left:13px;width:92px;height:92px;border-radius:50%;padding:0;background:#fffdf5f2;border:1px solid #fff;box-shadow:0 3px 17px #132f3438, inset 0 0 0 3px #43675d16;z-index:620;color:#244641}
+#rose svg{display:block;width:100%;height:100%}
+#rose span{position:absolute;transform:translate(-50%,-50%);font-size:13px;font-weight:600;line-height:1}
+#rose span:first-of-type{color:#b93820;font-weight:800}
+.is3.night #rose{color:#e5edec;background:#122b40ef;border-color:#7c918e}
+.is3.night #rose span:first-of-type{color:#ff9775}
+.mapwrap .mapcaption{left:118px;bottom:38px}
+.is3 .mapcaption{max-width:calc(100% - 300px)}
+@media(max-width:1050px){
+ header>div{display:block}header p{border:0;padding:0;font-size:12px}
+ .mapwrap .mapcaption{display:none}
+}
+@media(max-width:740px){
+ header{display:grid;grid-template-columns:1fr auto;gap:8px}
+ header .clocks{grid-area:2/1/3/3;border:none;border-top:1px solid #ffffff30;padding:8px 18px 0 0;justify-content:space-between;gap:5px}
+ .clocks>div{display:flex;align-items:center;gap:7px}
+ .clocks time{font-size:16px}
+ .clocks #light3{font-size:15px}
+ #rose{width:72px;height:72px;bottom:32px;left:9px}
+ #rose span{font-size:11px}
+ .is3 .scene-opts{top:94px;bottom:auto;left:auto;right:9px}
+ .is3 .scene-opts button{padding:4px 9px;min-height:28px}
+}
+header .clocks{padding:2px 20px;gap:26px}
+.clocks>div{grid-template-columns:auto auto;align-items:center;gap:0 9px;padding-bottom:16px}
+.clocks small{position:absolute;left:0;bottom:0;white-space:nowrap;font-size:11px}
+.clocks #light3{position:static;grid-row:1;grid-column:3}
+.clocks time{grid-row:1;grid-column:2}
+@media(max-width:740px){
+ header .clocks{padding:7px 14px 0 0;gap:8px}
+ .clocks>div{display:grid;min-width:102px;gap:0 6px;padding-bottom:17px}
+ .clocks time{font-size:18px}
+ .clocks small{font-size:11px}
+ .is3 #rose,.is3 .tools3{bottom:57px}
+ .is3 .maplibregl-ctrl-bottom-right{max-width:100%}
+}
+@media(min-width:741px) and (max-width:1110px){header>div{display:block}header p{font-size:12px;border:0;padding:0}header .clocks{gap:16px;padding-inline:14px}}
+
+.is3.clean .school3,.is3.clean .selection-pin{visibility:hidden}
