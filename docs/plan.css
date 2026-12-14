@@ -78,3 +78,8 @@ body[data-plan=record] .place[data-stop]:after{content:attr(data-stop);font:600 
 #comparison strong{color:#99422d;font-size:16px}
 #optimization p{margin:6px 0}
 .optPath{font-size:13px;line-height:1.8;padding:8px;background:white;border-radius:9px}
+
+.compareRoutes{display:grid;gap:6px;margin:10px 0 4px}
+#optimization .compareRoutes button{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;padding:9px 10px;background:white;border:1px solid #c6d6ce;font-size:14px;font-weight:650}
+.compareRoutes span{font-size:13px;font-weight:400}
+#optimization .compareRoutes [aria-pressed=true]{background:#e2f4eb;color:#10483c;border-color:#19755d;box-shadow:inset 4px 0 #19755d}

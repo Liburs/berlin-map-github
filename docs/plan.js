@@ -74,25 +74,29 @@ function routeDrawing(pts,road,project,w,h,pins,print){
  return lines.join('')+leaders.join('')+labels.join('');
 }
 
-let frame;
+let frame,preview=null;
+function mapPlan(){
+ return preview?.visible?preview:{points:path(),road:route}
+}
 window.paintPlan=()=>{
  cancelAnimationFrame(frame);
  if(state==='off'){overlay.replaceChildren();return}
  frame=requestAnimationFrame(()=>{
   const project=pair=>active&&city?city.project(pair):map.latLngToContainerPoint([pair[1],pair[0]]);
-  const points=path();
+  const {points,road}=mapPlan();
   const dots=points.slice(0,-1).map((p,i)=>{
    const {x,y}=project([p.lon,p.lat]);
    return '<g transform="translate('+x+' '+y+')"><circle r="13" fill="'+(i?'#b53920':'#13473d')+'" stroke="white" stroke-width="2.5"/><text y="4">'+(i||'起')+'</text></g>';
   });
   const xy=pair=>{const p=project(pair);return [p.x,p.y]};
   const size=map.getSize();
-  overlay.innerHTML=(enabled()?routeDrawing(points,route,xy,size.x,size.y,points.map(p=>xy([p.lon,p.lat])),false):'')+dots.join('');
+  overlay.innerHTML=(enabled()?routeDrawing(points,road,xy,size.x,size.y,points.map(p=>xy([p.lon,p.lat])),false):'')+dots.join('');
  });
 };
 map.on('move resize zoom',paintPlan);
 function fit(){
- const coords=route?.geometry.coordinates||path().map(p=>[p.lon,p.lat]);
+ const {points,road}=mapPlan();
+ const coords=road?.geometry.coordinates||points.map(p=>[p.lon,p.lat]);
  const bounds=L.latLngBounds(coords.map(([x,y])=>[y,x]));
  if(active&&city)city.fitBounds([[bounds.getWest(),bounds.getSouth()],[bounds.getEast(),bounds.getNorth()]],{padding:54,pitch:0,bearing:0,maxZoom:16});
  else map.fitBounds(bounds,{padding:[45,45],maxZoom:17});
@@ -117,7 +121,7 @@ window.planPick=p=>{
  plan.ids.push(p.id);
  updateBar('✓ 第 '+(path().length-2)+' 站 · '+p.name);return true
 };
-function enter(next){
+function enter(next,ready=null){
  stopOptimization();delayPending=false;
  if(!places.length){$('planStart').textContent='地点加载中，请稍后再点';return}
  index??=new Map(places.map(p=>[p.id,p]));
@@ -130,7 +134,7 @@ function enter(next){
  bar.hidden=state!=='record';panel.hidden=state!=='edit';
  version++;clearTimeout(delay);controller?.abort();route=null;
  if(state==='record'){updateBar();if(innerWidth<=850)bar.scrollIntoView({block:'start'})}
- if(state==='edit'){edit();calculate();if(enabled())fit();aside.scrollTop=0;if(innerWidth<=850)aside.scrollIntoView({block:'start'})}
+ if(state==='edit'){edit();calculate(ready);if(enabled())fit();aside.scrollTop=0;if(innerWidth<=850)aside.scrollIntoView({block:'start'})}
  if(state==='off')save();
  refreshPlanRows();paintPlan();
 }
@@ -203,7 +207,35 @@ function rows(){
  <input class="memo" placeholder="备注（选填）" aria-label="备注" value="${esc(memo)}">`:''}</div>`).join('');
 }
 let optimizationJob=null,proposal=null,matrixCache=null;
+function clearPreview(){
+ if(!preview)return;
+ preview.job.abort();clearTimeout(preview.timer);preview=null;paintPlan();
+}
+function showPreview(visible){
+ preview.visible=visible;
+ for(const btn of panel.querySelectorAll('[data-do^="view-"]')){
+  btn.setAttribute('aria-pressed',String(visible===(btn.dataset.do==='view-new')));
+ }
+ panel.querySelector('.optPath').textContent=mapPlan().points.map(p=>p.name).join(' → ');
+ $('mapStatus').textContent=visible?preview.status:'地图显示原方案';
+ fit();paintPlan();
+}
+function startPreview(direct){
+ const item=preview={points:[by(plan.start),...proposal.map(by),by(plan.start)],road:null,job:new AbortController(),
+  status:direct?'地图预览新方案 · 直线示意':'地图预览新方案 · 正在加载道路，暂用直线示意'};
+ showPreview(true);
+ if(direct)return;
+ item.timer=setTimeout(async()=>{
+  if(item!==preview)return;
+  try{
+   item.road=await fetchRoad(item.points,plan.mode,item.job);
+   item.status='地图预览新方案 · 道路路线';
+  }catch{item.status='道路加载失败 · 地图仅显示新方案直线示意'}
+  if(item===preview&&item.visible){$('mapStatus').textContent=item.status;paintPlan()}
+ },Math.max(0,1150-(Date.now()-lastCall)));
+}
 function stopOptimization(){
+ clearPreview();
  optimizationJob?.abort();optimizationJob=null;proposal=null;
 }
 function canUndo(){
@@ -224,7 +256,7 @@ async function optimize(target){
  const request=optimizationJob=new AbortController();
  const buttons=$('optimization').querySelectorAll('.optButtons button');
  buttons.forEach(btn=>btn.disabled=true);
- proposal=null;box.textContent='正在比较各站之间的往返路线…';
+ clearPreview();proposal=null;box.textContent='正在比较各站之间的往返路线…';
  let timer;
  try{
   const direct=mode==='transit'||target==='direct';
@@ -268,10 +300,14 @@ async function optimize(target){
   const msg=improved?(direct?'直线距离减少 ':'预计节省 ')+gain:result.exact?'按'+description+'，当前顺序已最优。':'未找到更好的顺序。';
   const names=[0,...result.order,0].map(i=>esc(points[i].name)).join(' → ');
   if(improved)proposal=result.order.map(i=>points[i].id);
-  box.innerHTML=`<strong>${msg}</strong><p>原顺序　${summary(before)}</p>
-   ${improved?`<p>新顺序　${summary(result.order)}</p><p class="optPath">${names}</p>`:''}
-   <small>${result.exact?'精确比较':'近似方案'} · ${direct?'不代表实际路程或公交用时。':'按分段估算，不含停留、实时路况或营业时间限制。采用后按完整路线复算。'}</small>
+  box.innerHTML=`<strong>${msg}</strong>${improved?`<div class="compareRoutes">
+    <button data-do="view-old">原方案<span>${summary(before)}</span></button>
+    <button data-do="view-new">新方案<span>${summary(result.order)}</span></button>
+   </div><small id="mapStatus"></small>`:`<p>原顺序　${summary(before)}</p>`}
+   ${improved?`<p class="optPath"></p>`:''}
+   <small>${result.exact?'精确比较':'近似方案'} · ${direct?'不代表实际路程或公交用时。':'按分段估算，不含停留、实时路况或营业时间限制。采用后更新计划表。'}</small>
    <div class="optButtons">${improved?'<button data-do="apply">采用新顺序</button>':''}<button data-do="dismiss">${improved?'保留原顺序':'知道了'}</button></div>`;
+  if(improved)startPreview(direct);
  }catch{
   if(optimizationJob===request)box.innerHTML='<p>未取得完整道路数据，原顺序已保留。</p><button data-do="direct">改按直线距离比较</button>';
  }finally{
@@ -282,29 +318,31 @@ async function optimize(target){
 }
 
 let delayPending=false;
-function calculate(){
+async function fetchRoad(points,mode,job){
+ const url='https://routing.openstreetmap.de/routed-'+mode+'/route/v1/driving/'+points.map(p=>p.lon+','+p.lat).join(';')+'?overview=false&steps=true&geometries=geojson';
+ lastCall=Date.now();
+ const timeout=setTimeout(()=>job.abort(),16000);
+  try{
+   const response=await fetch(url,{signal:job.signal});
+   if(!response.ok)throw Error();
+   const data=await response.json(),r=data.routes?.[0];
+   if(!r||r.legs.length!==points.length-1)throw Error();
+   for(const leg of r.legs){
+    leg.line=leg.steps.flatMap(step=>step.geometry.coordinates);
+    if(leg.line.length<2||!Number.isFinite(leg.distance))throw Error();
+   }
+   r.geometry={coordinates:r.legs.flatMap(leg=>leg.line)};
+   return r;
+  }finally{clearTimeout(timeout)}
+}
+function calculate(ready=null){
  setupOptimization();delayPending=false;
  clearTimeout(delay);controller?.abort();const ticket=++version;
  route=null;rows();paintPlan();
  const info=$('routeInfo'),points=path();
  info.textContent=plan.mode==='transit'?distanceSummary()+'。公交用时请逐段查询。':'正在计算往返路线…';
  if(plan.mode==='transit')return;
- const url='https://routing.openstreetmap.de/routed-'+plan.mode+'/route/v1/driving/'+points.map(p=>p.lon+','+p.lat).join(';')+'?overview=false&steps=true&geometries=geojson';
- delayPending=true;delay=setTimeout(async()=>{
-  delayPending=false;
-  controller=new AbortController();lastCall=Date.now();
-  const job=controller,timeout=setTimeout(()=>job.abort(),16000);
-  try{
-   const response=await fetch(url,{signal:job.signal});
-   if(!response.ok)throw Error();
-   const data=await response.json(),r=data.routes?.[0];
-   if(!r||r.legs.length!==points.length-1)throw Error();
-   if(ticket!==version)return;
-   for(const leg of r.legs){
-    leg.line=leg.steps.flatMap(step=>step.geometry.coordinates);
-    if(leg.line.length<2||!Number.isFinite(leg.distance))throw Error();
-   }
-   r.geometry={coordinates:r.legs.flatMap(leg=>leg.line)};
+ const update=r=>{
    route=r;
    info.textContent='往返 '+(r.distance/1000).toFixed(2)+' 公里 · '+modes[plan.mode]+'约 '+Math.round(r.legs.reduce((n,l)=>n+l.duration,0)/60)+' 分钟（不含停留）';
    const input=document.activeElement,prior=aside.scrollTop;
@@ -315,9 +353,17 @@ function calculate(){
     field?.focus({preventScroll:true});if(kind==='memo'&&field)field.setSelectionRange(pos,pos);
    }
    aside.scrollTop=prior;
+ };
+ if(ready){update(ready);return}
+ delayPending=true;delay=setTimeout(async()=>{
+  delayPending=false;
+  controller=new AbortController();
+  try{
+   const r=await fetchRoad(points,plan.mode,controller);
+   if(ticket===version)update(r);
   }catch{
    if(ticket===version)info.innerHTML=distanceSummary()+'。未能计算道路路线。虚线仅表示顺序，可逐段导航。 <button data-do="retry">重试</button>';
-  }finally{clearTimeout(timeout)}
+  }
  },Math.max(500,1150-(Date.now()-lastCall)));
 }
 panel.addEventListener('input',e=>{
@@ -330,11 +376,16 @@ panel.addEventListener('input',e=>{
 panel.addEventListener('click',e=>{
  const act=e.target.closest('button')?.dataset.do;if(!act)return;
  if(['distance','duration','direct'].includes(act))return optimize(act);
- if(act==='dismiss')return setupOptimization();
+ if(preview&&(act==='view-old'||act==='view-new')){
+  showPreview(act==='view-new');
+  if(innerWidth<=850)wrap.scrollIntoView({block:'center'});
+  return;
+ }
+ if(act==='dismiss'){setupOptimization();fit();return}
  if(act==='apply'&&proposal){
   plan.before={ids:plan.ids.slice(),start:plan.start};
   plan.ids=plan.ids.includes(plan.start)?[plan.start,...proposal]:proposal.slice();
-  return enter('edit');
+  return enter('edit',preview?.road);
  }
  if(act==='restore'&&canUndo()){
   plan.ids=plan.before.ids;delete plan.before;return enter('edit');
