@@ -20,3 +20,25 @@ Promise.all([fetch('data.json?v=info2').then(r=>{if(!r.ok)throw Error('地点加
 
 
 
+
+// Point from the viewport centre toward the campus, inside the map controls.
+const bearing=document.createElement('button');
+bearing.className='campus-bearing';
+bearing.innerHTML='<span aria-hidden="true">↑</span> 学校';
+bearing.title='点击回到柏林工业大学主校区';
+bearing.setAttribute('aria-label',bearing.title);
+$('map').after(bearing);
+bearing.onclick=()=>{map.closePopup();map.setView(center,15)};
+function updateCampusBearing(){
+  const {x:w,y:h}=map.getSize();
+  const p=map.latLngToContainerPoint(center);
+  bearing.hidden=!w||!h||(p.x>=0&&p.x<=w&&p.y>=0&&p.y<=h);
+  if(bearing.hidden)return;
+  const dx=p.x-w/2,dy=p.y-h/2;
+  const factor=Math.min((w/2-48)/Math.abs(dx),(h/2-(dy<0?96:82))/Math.abs(dy));
+  bearing.style.left=(w/2+dx*factor)+'px';
+  bearing.style.top=(h/2+dy*factor)+'px';
+  bearing.firstElementChild.style.transform='rotate('+Math.atan2(dx,-dy)+'rad)';
+}
+map.on('move zoom resize viewreset',updateCampusBearing);
+updateCampusBearing();
