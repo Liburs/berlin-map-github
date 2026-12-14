@@ -125,7 +125,7 @@ function enter(next){
  clearPlaceDetail();state=next;
  if(active&&wrap.classList.contains('clean')&&state==='record')$('clean3').click();
  document.body.dataset.plan=state;requestAnimationFrame(()=>{map.invalidateSize();if(active)city.resize();paintPlan()});
- $('planStart').textContent=state==='off'?(enabled()?'我的计划 · '+(path().length-2)+' 站':'＋ 生成计划表'):state==='edit'?'收起计划表':'记录中';
+ $('planStart').textContent=state==='off'?(enabled()?'生成我的计划 · '+(path().length-2)+' 站':'＋ 生成我的计划'):state==='edit'?'收起计划表':'记录中';
  bar.hidden=state!=='record';panel.hidden=state!=='edit';
  version++;clearTimeout(delay);controller?.abort();route=null;
  if(state==='record'){updateBar();if(innerWidth<=850)bar.scrollIntoView({block:'start'})}
@@ -133,7 +133,7 @@ function enter(next){
  if(state==='off')save();
  refreshPlanRows();paintPlan();
 }
-$('planStart').textContent=plan.ids.length?'我的计划':'＋ 生成计划表';
+$('planStart').textContent=plan.ids.length?'生成我的计划':'＋ 生成我的计划';
 $('planStart').onclick=()=>enter(state==='off'?(enabled()?'edit':'record'):'off');
 $('finishPlan').onclick=()=>enter('edit');
 $('pausePlan').onclick=()=>enter('off');
@@ -141,7 +141,7 @@ $('undoStop').onclick=()=>{const last=path().at(-2);plan.ids=plan.ids.filter(id=
 const directions=(a,b)=>'https://www.google.com/maps/dir/?'+new URLSearchParams({api:1,origin:a.lat+','+a.lon,destination:b.lat+','+b.lon,travelmode:({foot:'walking',bike:'bicycling',car:'driving',transit:'transit'})[plan.mode]});
 function edit(){
  const stops=path().slice(1,-1);
- panel.innerHTML=`<div class="planHead"><h2>我的计划 <small>${stops.length} 站</small></h2><button data-do="exit">收起</button></div>
+ panel.innerHTML=`<div class="planHead"><h2>生成我的计划 <small>${stops.length} 站</small></h2><button data-do="exit">收起</button></div>
  <div class="planInputs"><label>游览日期<input type="date" id="tripDate" value="${esc(plan.date)}"></label><label>柏林出发时间<input id="tripTime" type="time" value="${esc(plan.time)}"></label>
  <label>往返起点<select id="startAt">${['featured-0',...plan.ids.filter(id=>id!=='featured-0')].map(id=>'<option value="'+esc(id)+'" '+(plan.start===id?'selected':'')+'>'+esc(by(id).name)+'</option>').join('')}</select></label>
  <label>交通方式<select id="way">${Object.entries(modes).map(([id,title])=>'<option value="'+id+'" '+(plan.mode===id?'selected':'')+'>'+title+'</option>').join('')}</select></label></div>
