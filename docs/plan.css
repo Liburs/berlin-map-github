@@ -65,3 +65,16 @@ body[data-plan=record] .place[data-stop]:after{content:attr(data-stop);font:600 
 .leg:active .leg-action{transform:translateY(1px)}
 #printPlan .navLink{display:inline-block;white-space:nowrap;background:#15594b;color:white;border-radius:5px;padding:4px 6px;text-decoration:none}
 @media(max-width:420px),(min-width:851px) and (max-width:1300px){.leg-icon{display:none}.leg-action{padding:10px}.leg-info strong{font-size:13px}}
+#optimization{background:#fffdf6;border:1px solid #ded8bf;border-radius:14px;padding:13px;margin:12px 0;color:#21473e;font-size:14px}
+.optTitle,.optButtons{display:flex;align-items:center;gap:7px}
+.optTitle{font-weight:650;font-size:15px}
+#planner [data-do=restore]{margin-left:auto;padding:5px 7px;font-size:12px}
+.optButtons{margin:10px 0 6px}
+#optimization .optButtons button{flex:1;font-size:14px;padding:10px 4px;font-weight:600}
+#optimization :is([data-do=distance],[data-do=duration],[data-do=apply]){background:#17574b;color:white;border-color:#17574b}
+#optimization button:hover{filter:brightness(.94)}
+#optimization small{color:#606d62;line-height:1.6}
+#comparison:not(:empty){border-top:1px solid #e1dfcb;margin-top:10px;padding-top:10px;line-height:1.6}
+#comparison strong{color:#99422d;font-size:16px}
+#optimization p{margin:6px 0}
+.optPath{font-size:13px;line-height:1.8;padding:8px;background:white;border-radius:9px}

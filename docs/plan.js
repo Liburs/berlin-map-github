@@ -118,6 +118,7 @@ window.planPick=p=>{
  updateBar('✓ 第 '+(path().length-2)+' 站 · '+p.name);return true
 };
 function enter(next){
+ stopOptimization();delayPending=false;
  if(!places.length){$('planStart').textContent='地点加载中，请稍后再点';return}
  index??=new Map(places.map(p=>[p.id,p]));
  plan.ids=[...new Set(plan.ids.filter(id=>index.has(id)))];
@@ -147,6 +148,7 @@ function edit(){
  <label>交通方式<select id="way">${Object.entries(modes).map(([id,title])=>'<option value="'+id+'" '+(plan.mode===id?'selected':'')+'>'+title+'</option>').join('')}</select></label></div>
  <div class="planActions"><button data-do="add">＋ 继续选点</button><button data-do="fit">查看全程</button></div>
  <div id="routeInfo" role="status"></div>
+ <section id="optimization"></section>
  <div id="stopRows"></div>
  <div class="planActions"><button data-do="html">导出路线图网页版</button><button data-do="print">打印 / 存为 PDF</button></div>
  <button data-do="csv">仅导出表格 CSV</button><p class="fine">${memory?'浏览器存储不可用，请及时导出。':'自动保存到本浏览器。'}步行、骑行和驾车的坐标会发送至 <a target="_blank" rel="noopener" href="https://routing.openstreetmap.de/about.html">OSRM · FOSSGIS</a> 计算。道路数据 © OpenStreetMap 贡献者 · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">纠错</a>。预计时间不含停留，营业时间请另行核对。</p>
@@ -157,9 +159,13 @@ function edit(){
  $('startAt').onchange=e=>{plan.start=e.target.value;enter(enabled()?'edit':'record')};
 }
 function schedule(){
+ // Round cumulative travel so the timetable and preview share the same total.
+ let seconds=0;
  let minutes=plan.time?Number(plan.time.slice(0,2))*60+Number(plan.time.slice(3)):null;
  return path().map((p,i,all)=>{
-  const leg=route?.legs[i-1],travel=leg?Math.ceil(leg.duration/60):null;
+  const leg=route?.legs[i-1],prior=Math.round(seconds/60);
+  if(leg)seconds+=leg.duration;
+  const travel=leg?Math.round(seconds/60)-prior:null;
   if(i)minutes=travel===null||minutes===null?null:minutes+travel;
   const time=minutes===null?'':(minutes>=1440?'+'+Math.floor(minutes/1440)+'天 ':'')+String(Math.floor(minutes/60)%24).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
   const stay=i&&i<all.length-1?(plan.notes[p.id]?.stay??0):0;
@@ -196,14 +202,96 @@ function rows(){
  <button aria-label="上移" data-do="up" ${i===1?'disabled':''}>↑</button><button aria-label="下移" data-do="down" ${i===items.length-2?'disabled':''}>↓</button><button data-do="remove">移除</button></div>
  <input class="memo" placeholder="备注（选填）" aria-label="备注" value="${esc(memo)}">`:''}</div>`).join('');
 }
+let optimizationJob=null,proposal=null,matrixCache=null;
+function stopOptimization(){
+ optimizationJob?.abort();optimizationJob=null;proposal=null;
+}
+function canUndo(){
+ return plan.before?.start===plan.start&&plan.before.ids.length===plan.ids.length&&plan.before.ids.every(id=>plan.ids.includes(id))
+}
+function setupOptimization(){
+ stopOptimization();
+ const count=path().length-2,transit=plan.mode==='transit';
+ $('optimization').innerHTML=`<div class="optTitle">${placeIcon('route')}智能路线优化${canUndo()?'<button data-do="restore">恢复原顺序</button>':''}</div>
+ ${count<2?'<p>再选一个地点，即可比较往返路线。</p>':`
+ <div class="optButtons"><button data-do="distance">${transit?'按直线距离优化':'路程最短'}</button>${transit?'':'<button data-do="duration">用时最少</button>'}</div>
+ <small>${transit?'未接入公交班次，仅按直线距离排序。':count>15?'站点较多，使用近似优化。':'按各站间道路数据计算，包含返程。'} 可预览后采用。</small>`}
+ <div id="comparison" aria-live="polite"></div>`;
+}
+async function optimize(target){
+ if(optimizationJob)return;
+ const points=path().slice(0,-1),mode=plan.mode,box=$('comparison');
+ const request=optimizationJob=new AbortController();
+ const buttons=$('optimization').querySelectorAll('.optButtons button');
+ buttons.forEach(btn=>btn.disabled=true);
+ proposal=null;box.textContent='正在比较各站之间的往返路线…';
+ let timer;
+ try{
+  const direct=mode==='transit'||target==='direct';
+  if(!direct&&points.length>100)throw Error();
+  const coordinates=points.map(p=>p.lon+','+p.lat).join(';');
+  const cacheKey=mode+':'+coordinates;
+  let matrix;
+  if(direct)matrix={distances:points.map(a=>points.map(b=>metres(a,b)))};
+  else if(matrixCache?.key===cacheKey)matrix=matrixCache.data;
+  else{
+   // Share the request interval with the route renderer.
+   while(delayPending||Date.now()-lastCall<1150){
+    await new Promise(resolve=>setTimeout(resolve,100));
+    if(request.signal.aborted)return;
+   }
+   lastCall=Date.now();timer=setTimeout(()=>request.abort(),18000);
+   const url='https://routing.openstreetmap.de/routed-'+mode+'/table/v1/driving/'+coordinates+'?annotations=distance,duration';
+   const res=await fetch(url,{signal:request.signal});
+   if(!res.ok)throw Error();
+   matrix=await res.json();
+   if(optimizationJob!==request)return;
+   for(const table of [matrix.distances,matrix.durations]){
+    if(table?.length!==points.length||!table.every(row=>row.length===points.length&&row.every(x=>Number.isFinite(x)&&x>=0)))throw Error()
+   }
+   matrixCache={key:cacheKey,data:matrix};
+  }
+  const cost=target==='duration'?matrix.durations:matrix.distances;
+  const result=bestCircuit(cost);
+  const before=points.map((_,i)=>i).slice(1);
+  const summary=order=>{
+   let km=0,seconds=0,last=0;
+   for(const j of [...order,0]){
+    km+=matrix.distances[last][j];seconds+=matrix.durations?.[last][j]||0;last=j
+   }
+   return (km/1000).toFixed(2)+' 公里'+(direct?'（直线）':' · 约 '+Math.round(seconds/60)+' 分钟')
+  };
+  const diff=result.original-result.score;
+  const gain=target==='duration'?(diff<60?Math.round(diff)+' 秒':(diff/60).toFixed(1)+' 分钟'):(diff<1000?Math.round(diff)+' 米':(diff/1000).toFixed(2)+' 公里');
+  const improved=diff>1e-6;
+  const description=direct?'直线距离':target==='duration'?'预计交通时间':'道路距离';
+  const msg=improved?(direct?'直线距离减少 ':'预计节省 ')+gain:result.exact?'按'+description+'，当前顺序已最优。':'未找到更好的顺序。';
+  const names=[0,...result.order,0].map(i=>esc(points[i].name)).join(' → ');
+  if(improved)proposal=result.order.map(i=>points[i].id);
+  box.innerHTML=`<strong>${msg}</strong><p>原顺序　${summary(before)}</p>
+   ${improved?`<p>新顺序　${summary(result.order)}</p><p class="optPath">${names}</p>`:''}
+   <small>${result.exact?'精确比较':'近似方案'} · ${direct?'不代表实际路程或公交用时。':'按分段估算，不含停留、实时路况或营业时间限制。采用后按完整路线复算。'}</small>
+   <div class="optButtons">${improved?'<button data-do="apply">采用新顺序</button>':''}<button data-do="dismiss">${improved?'保留原顺序':'知道了'}</button></div>`;
+ }catch{
+  if(optimizationJob===request)box.innerHTML='<p>未取得完整道路数据，原顺序已保留。</p><button data-do="direct">改按直线距离比较</button>';
+ }finally{
+  clearTimeout(timer);
+  if(optimizationJob===request)optimizationJob=null;
+  buttons.forEach(btn=>btn.disabled=false);
+ }
+}
+
+let delayPending=false;
 function calculate(){
+ setupOptimization();delayPending=false;
  clearTimeout(delay);controller?.abort();const ticket=++version;
  route=null;rows();paintPlan();
  const info=$('routeInfo'),points=path();
  info.textContent=plan.mode==='transit'?distanceSummary()+'。公交用时请逐段查询。':'正在计算往返路线…';
  if(plan.mode==='transit')return;
  const url='https://routing.openstreetmap.de/routed-'+plan.mode+'/route/v1/driving/'+points.map(p=>p.lon+','+p.lat).join(';')+'?overview=false&steps=true&geometries=geojson';
- delay=setTimeout(async()=>{
+ delayPending=true;delay=setTimeout(async()=>{
+  delayPending=false;
   controller=new AbortController();lastCall=Date.now();
   const job=controller,timeout=setTimeout(()=>job.abort(),16000);
   try{
@@ -218,7 +306,7 @@ function calculate(){
    }
    r.geometry={coordinates:r.legs.flatMap(leg=>leg.line)};
    route=r;
-   info.textContent='往返 '+(r.distance/1000).toFixed(2)+' 公里 · '+modes[plan.mode]+'约 '+r.legs.reduce((n,l)=>n+Math.ceil(l.duration/60),0)+' 分钟（不含停留）';
+   info.textContent='往返 '+(r.distance/1000).toFixed(2)+' 公里 · '+modes[plan.mode]+'约 '+Math.round(r.legs.reduce((n,l)=>n+l.duration,0)/60)+' 分钟（不含停留）';
    const input=document.activeElement,prior=aside.scrollTop;
    const focus=input.closest('.stop')?.dataset.id,kind=input.className,pos=input.selectionStart;
    rows();paintPlan();
@@ -241,6 +329,16 @@ panel.addEventListener('input',e=>{
 });
 panel.addEventListener('click',e=>{
  const act=e.target.closest('button')?.dataset.do;if(!act)return;
+ if(['distance','duration','direct'].includes(act))return optimize(act);
+ if(act==='dismiss')return setupOptimization();
+ if(act==='apply'&&proposal){
+  plan.before={ids:plan.ids.slice(),start:plan.start};
+  plan.ids=plan.ids.includes(plan.start)?[plan.start,...proposal]:proposal.slice();
+  return enter('edit');
+ }
+ if(act==='restore'&&canUndo()){
+  plan.ids=plan.before.ids;delete plan.before;return enter('edit');
+ }
  if(act==='exit')return enter('off');
  if(act==='add')return enter('record');
  if(act==='fit'){fit();if(innerWidth<=850)wrap.scrollIntoView({block:'center'});return}
