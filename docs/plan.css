@@ -1,0 +1,57 @@
+#planStart,#finishPlan,#planner [data-do="print"],#planner [data-do="add"]{background:#164e45;color:white;border-color:#164e45;font-weight:600}
+#planStart{min-height:42px;font-size:14px}
+#recordBar:not([hidden]){display:flex;align-items:center;gap:8px;background:#fff1d7;padding:8px 3%;border-bottom:1px solid #e3cfac;position:sticky;top:0;z-index:999}
+#recordBar button,#planner button{font-size:13px;padding:8px 10px;border-radius:9px}
+#recordBar button:disabled,#planner button:disabled{opacity:.43;cursor:default}
+#recordStatus{flex:1;font-size:14px;color:#6b4020;font-weight:600}
+body[data-plan=edit] aside>:not(#planner){display:none!important}
+body[data-plan=record] .place:after{content:"+";color:#1a695c}
+body[data-plan=record] .place[data-stop]{background:#fff2e9;border-color:#c36d55}
+body[data-plan=record] .place[data-stop]:after{content:attr(data-stop);font:600 12px/24px system-ui;text-align:center;background:#ae381f;color:white;width:24px;border-radius:50%;top:calc(50% - 12px);right:6px}
+#planOverlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:575;overflow:hidden}
+#planOverlay polyline{fill:none;stroke-linecap:round;stroke-linejoin:round}
+#planOverlay text{fill:white;font:700 12px system-ui;text-anchor:middle}
+.planHead,.planActions,.stopTitle,.order{display:flex;align-items:center;gap:7px}
+.planHead,.order{justify-content:space-between}
+.planHead h2{font-size:21px;margin:4px 0}
+.planHead small{color:#657871;font-size:13px}
+.planActions{margin:12px 0}
+.planActions button{flex:1}
+.planInputs{display:grid;grid-template-columns:1.25fr 1fr;gap:8px;margin:14px 0}
+#planner label{font-size:12px;color:#46675f;min-width:0}
+#planner input,#planner select{display:block;width:100%;min-width:0;padding:7px;border-radius:8px;border:1px solid #d4dfd8;background:white;font:14px system-ui;color:#173635;margin-top:4px}
+#routeInfo{background:#dfeee5;padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.6;margin-bottom:12px}
+.stop{border:1px solid #dce6e0;padding:12px;background:#fff;border-radius:12px}
+.stopTitle strong{font-size:15px;flex:1}
+.stopTitle b{font-size:12px;padding:5px 8px;border-radius:18px;color:white;background:#ab3e24}
+.stop:first-child b,.stop:last-child b{background:#124f45}
+.stopTitle time{font:600 14px system-ui}
+.leg{font-size:13px;text-decoration:none;display:block;color:#17645a;padding:10px 0 10px 18px}
+.leg:hover{text-decoration:underline}
+.order{margin:8px 0}
+#planner .stay{width:55px;display:inline;padding:6px;margin:0}
+#planner .order button{padding:6px 9px}
+.fine{font-size:12px;color:#536860;line-height:1.6}
+.fine a{color:#13574e}
+#printPlan{display:none}
+@media(max-width:850px){
+ #planStart{width:100%}
+ #recordBar:not([hidden]){flex-wrap:wrap;justify-content:end;padding:7px 10px;gap:5px}
+ #recordStatus{flex-basis:100%;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #recordBar button{padding:6px 12px}
+ body[data-plan=edit] .mapwrap{height:40svh}
+ body[data-plan=edit] aside{max-height:none}
+}
+@media print{
+ body:has(#printPlan:not(:empty))>:not(#printPlan){display:none!important}
+ #printPlan:not(:empty){display:block;color:black;font-size:11px}
+ #printPlan table{width:100%;border-collapse:collapse}
+ #printPlan th,#printPlan td{padding:6px;border:1px solid #999;overflow-wrap:anywhere}
+ #printPlan tr{break-inside:avoid}
+ #printPlan th{white-space:nowrap}
+}
+#printPlan .mapbox{break-inside:avoid;margin:10px 0 16px}
+#printPlan svg{display:block;max-height:43vh;border:1px solid #cedbd5;border-radius:8px}
+#printPlan .legend{font-size:12px;margin:6px 0}
+#printPlan small{color:#506862}
+@media print{#printPlan{print-color-adjust:exact;-webkit-print-color-adjust:exact}}

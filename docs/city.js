@@ -8,13 +8,13 @@ function sync3(){
 }
 function move3(c,z=16.5){city.easeTo({center:c,zoom:z,pitch:z>=14?55:15,duration:600})}
 function toggle3(on){
- active=on;updateRose();wrap.classList.toggle('is3',on);
+ active=on;updateRose();requestAnimationFrame(()=>window.paintPlan?.());wrap.classList.toggle('is3',on);
  $('go3').setAttribute('aria-pressed',on);$('go2').setAttribute('aria-pressed',!on);
  clearTimeout(watchdog);note('');
  if(!on){
   if(city&&!ready){city.remove();city=null}
   if(city&&ready){city.stop();const c=city.getCenter();map.setView([c.lat,c.lng],Math.round(city.getZoom()+1),{animate:false})}
-  map.invalidateSize();updateCampusBearing();positionPin();return
+  map.invalidateSize();updateCampusBearing();positionPin();window.paintPlan?.();return
  }
  map.stop();const c=map.getCenter(),pos=[c.lng,c.lat],z=Math.max(16.45,map.getZoom()-1);
  map.closePopup();
@@ -28,7 +28,7 @@ function toggle3(on){
  const school=document.createElement('button');school.className='school3';school.textContent='柏林工大';school.onclick=()=>{if(places.length)detail(places[0]);move3([...center].reverse())};
  school3=new maplibregl.Marker({element:school,anchor:'bottom'}).setLngLat([...center].reverse()).addTo(city);
  city.on('rotate',updateRose);
- city.on('move',()=>{if(active){updateCampusBearing();positionPin()}});
+ city.on('move',()=>{if(active){updateCampusBearing();positionPin();window.paintPlan?.()}});
  const instance=city;
  city.on('error',e=>{if(instance===city&&!ready&&!city.getStyle())fail3('三维地图加载失败，已返回 2D。')});
  city.on('load',()=>{
@@ -60,7 +60,7 @@ function toggle3(on){
    const f=pick(e.point,matchMedia('(pointer: coarse)').matches?10:5);
    if(!f)return;
    if(f.properties.cluster)move3(f.geometry.coordinates,Math.min(18,city.getZoom()+2));
-   else if(filtered[f.properties.i]){const p=filtered[f.properties.i];detail(p);focusPlace(p)}
+   else if(filtered[f.properties.i]){const p=filtered[f.properties.i];detail(p);if(selected===p)focusPlace(p)}
  });
  city.on('mousemove',e=>{
    const f=pick(e.point,5);

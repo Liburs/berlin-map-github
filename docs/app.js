@@ -22,6 +22,7 @@ function placeIcon(type){
  return `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[type]}"/></svg>`;
 }
 function detail(p){
+ if(window.planPick?.(p))return;
  const panel=document.querySelector('aside'),root=$('detail');
  if(!selected)listOffset=panel.scrollTop;
  selected=p;markSelection();$('back').hidden=false;panel.classList.add('reading');
@@ -59,8 +60,8 @@ function detail(p){
  if(innerWidth<=850)panel.scrollIntoView({block:'center'});
 }
 
-function show(p){detail(p);if(active){focusPlace(p);return}const m=markerById.get(p.id);if(m&&clusters.hasLayer(m))clusters.zoomToShowLayer(m,()=>{if(selected===p&&markerById.get(p.id)===m)positionPin()});else map.setView([p.lat,p.lon],16)}
-function list(){const frag=document.createDocumentFragment();filtered.slice(0,shown).forEach(p=>{const b=document.createElement('button');b.className='place';b.dataset.place=p.id;b.setAttribute('aria-pressed',String(selected===p));b.innerHTML=`<strong>${esc(p.name)}</strong><span><i class="swatch" style="background:${color[p.cat]}"></i>${esc(p.cat)} · ${Number(p.km).toFixed(1)} km${p.featured?' · 中文介绍':''}</span>`;b.onclick=()=>show(p);frag.append(b)});$('list').replaceChildren(frag);$('more').hidden=shown>=filtered.length;if(!filtered.length)$('list').textContent='没有匹配地点。试试扩大半径、切换全部地点或换个关键词。'}
+function show(p){if(window.planPick?.(p))return;detail(p);if(active){focusPlace(p);return}const m=markerById.get(p.id);if(m&&clusters.hasLayer(m))clusters.zoomToShowLayer(m,()=>{if(selected===p&&markerById.get(p.id)===m)positionPin()});else map.setView([p.lat,p.lon],16)}
+function list(){const frag=document.createDocumentFragment();filtered.slice(0,shown).forEach(p=>{const b=document.createElement('button');b.className='place';b.dataset.place=p.id;b.setAttribute('aria-pressed',String(selected===p));b.innerHTML=`<strong>${esc(p.name)}</strong><span><i class="swatch" style="background:${color[p.cat]}"></i>${esc(p.cat)} · ${Number(p.km).toFixed(1)} km${p.featured?' · 中文介绍':''}</span>`;b.onclick=()=>show(p);frag.append(b)});$('list').replaceChildren(frag);window.refreshPlanRows?.();$('more').hidden=shown>=filtered.length;if(!filtered.length)$('list').textContent='没有匹配地点。试试扩大半径、切换全部地点或换个关键词。'}
 let listOffset=0;
 $('back').onclick=()=>{clearPlaceDetail();document.querySelector('aside').scrollTop=listOffset};
 function clearPlaceDetail(){document.querySelector('aside').classList.remove('reading');$('back').hidden=true;selected=null;markSelection();photoRequest++;map.closePopup();$('detail').replaceChildren();const panel=document.querySelector('aside');if(panel)panel.scrollTop=0;}
