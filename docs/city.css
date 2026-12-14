@@ -1,0 +1,10 @@
+#city{position:absolute;inset:0;display:none}.is3 #city{display:block}.is3 #map{visibility:hidden}.toggle,.tools3,#msg{position:absolute;z-index:660;display:flex;gap:2px;background:white;padding:4px;border-radius:18px;box-shadow:0 2px 14px #0002}.toggle{top:12px;left:54px}.toggle button,.tools3 button{padding:6px 12px;border-radius:16px;font-weight:bold;font-size:14px;border:0}.toggle [aria-pressed=true],.school3{background:#144e46;color:white}.school3{padding:5px 10px;border-radius:14px;border:2px solid white;box-shadow:0 3px 10px #0004}.tools3{bottom:36px;right:14px}.mapwrap:not(.is3) .tools3,.mapwrap:not(.is3) .tip3,.is3 .tip2,#msg[hidden]{display:none}#msg{top:40%;left:50%;transform:translateX(-50%);padding:12px 16px;font-size:14px;pointer-events:none}.mapcaption{bottom:10px}.maplibregl-canvas{outline:none}@media(max-width:640px){.mapactions{top:60px;max-width:84%}.mapcaption{bottom:4px}.tools3{bottom:32px}.toggle{left:56px}}
+.mapcaption{bottom:32px}
+.is3 .mapcaption{bottom:36px;max-width:calc(100% - 180px)}
+.tools3 button{min-height:35px;min-width:39px}
+@media(max-width:640px){
+ .is3 .mapcaption{bottom:32px;max-width:118px}
+ .mapactions{top:10px;right:8px;max-width:calc(100% - 165px)}
+ .mapactions button{padding:6px 8px}
+ .is3 .campus-bearing{z-index:665}
+}
